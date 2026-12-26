@@ -2,16 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { formatDate } from "@/lib/formatDate";
+import Link from "next/link";
 
 const CATEGORIES = ["all", "SD", "SMP", "SMA", "Mahasiswa"];
-
-function formatDate(isoDate) {
-  return new Date(isoDate).toLocaleDateString("id-ID", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-}
 
 export default function HomePage() {
   const [events, setEvents] = useState([]);
@@ -283,12 +277,12 @@ export default function HomePage() {
 
                   <p className="mb-4">{event.description}</p>
 
-                  <a
-                    href="#"
+                  <Link
+                    href={`/lomba/${event.id}`}
                     className="inline-block rounded-md bg-blue-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-blue-700"
                   >
                     Lihat Detail
-                  </a>
+                  </Link>
                 </article>
               ))}
             </div>
