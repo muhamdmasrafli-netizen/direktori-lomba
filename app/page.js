@@ -1,69 +1,286 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useState } from "react";
+
+const INITIAL_EVENTS = [
+  {
+    id: 1,
+    title: "Lomba Young Essay ESCAPE UI 2026",
+    category: "SMA",
+    deadline: "2026-12-27",
+    description: "Deskripsi singkat lomba.",
+    image: "https://i.ibb.co.com/8DhVQTn1/Instagram-post-Batch-2.png",
+  },
+  {
+    id: 2,
+    title: "GM MUN 23rd Edition",
+    category: "SMP",
+    deadline: "2027-01-31",
+    description: "Deskripsi singkat lomba.",
+  },
+  {
+    id: 3,
+    title: "Lomba Poster Ilmiah dan IEC ESCAPE UI 2026",
+    category: "Mahasiswa",
+    deadline: "2026-12-27",
+    description: "Deskripsi singkat lomba.",
+  },
+];
+
+const CATEGORIES = ["all", "SD", "SMP", "SMA", "Mahasiswa"];
+
+function formatDate(isoDate) {
+  return new Date(isoDate).toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+export default function HomePage() {
+  const [events, setEvents] = useState(INITIAL_EVENTS);
+  const [category, setCategory] = useState("all");
+  const [search, setSearch] = useState("");
+  const [formError, setFormError] = useState("");
+
+  // Derived state: dihitung ulang setiap render, BUKAN useState terpisah
+  const filteredEvents = events.filter((event) => {
+    const matchCategory = category === "all" || event.category === category;
+    const matchSearch = event.title
+      .toLowerCase()
+      .includes(search.toLowerCase());
+    return matchCategory && matchSearch;
+  });
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const formData = new FormData(form);
+
+    const title = formData.get("title").trim();
+    const eventCategory = formData.get("category");
+    const deadline = formData.get("deadline");
+    const description = formData.get("description").trim();
+    const image = formData.get("image").trim();
+
+    const errors = [];
+    if (title.length < 3) errors.push("Nama lomba minimal 3 karakter.");
+    if (!eventCategory) errors.push("Kategori wajib dipilih.");
+    if (!deadline) errors.push("Deadline wajib diisi.");
+    if (deadline && new Date(deadline) < new Date(new Date().toDateString())) {
+      errors.push("Deadline tidak boleh di masa lalu.");
+    }
+
+    if (errors.length > 0) {
+      setFormError(errors.join(" "));
+      return;
+    }
+
+    const newEvent = {
+      id: events.length > 0 ? Math.max(...events.map((ev) => ev.id)) + 1 : 1,
+      title,
+      category: eventCategory,
+      deadline,
+      description: description || "Deskripsi belum tersedia.",
+      image: image || undefined,
+    };
+
+    setEvents((prev) => [...prev, newEvent]);
+    setFormError("");
+    form.reset();
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.js
-            </code>{" "}
-            file.
+    <div className="min-h-screen bg-slate-50 text-slate-800">
+      <div className="mx-auto max-w-3xl px-5 py-10">
+        <header className="mb-8 border-b border-slate-200 pb-4">
+          <h1 className="text-3xl font-bold text-slate-900">
+            Direktori Info Lomba
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="mt-1 text-slate-600">
+            Temukan lomba untuk SD, SMP, SMA, dan Mahasiswa.
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+        </header>
+
+        <main>
+          {/* Form tambah lomba */}
+          <section className="mb-8 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 className="mb-4 text-xl font-semibold">Tambah Lomba Baru</h2>
+            <form onSubmit={handleSubmit} noValidate className="space-y-4">
+              <div className="flex flex-col gap-1">
+                <label htmlFor="title" className="text-sm font-semibold">
+                  Nama Lomba *
+                </label>
+                <input
+                  type="text"
+                  id="title"
+                  name="title"
+                  required
+                  minLength={3}
+                  placeholder="Contoh: Olimpiade Sains Nasional 2026"
+                  className="rounded-lg border border-slate-300 px-3 py-2 text-base focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label htmlFor="category" className="text-sm font-semibold">
+                  Kategori *
+                </label>
+                <select
+                  id="category"
+                  name="category"
+                  required
+                  defaultValue=""
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-base focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                >
+                  <option value="">-- Pilih kategori --</option>
+                  <option value="SD">SD</option>
+                  <option value="SMP">SMP</option>
+                  <option value="SMA">SMA</option>
+                  <option value="Mahasiswa">Mahasiswa</option>
+                </select>
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label htmlFor="deadline" className="text-sm font-semibold">
+                  Deadline *
+                </label>
+                <input
+                  type="date"
+                  id="deadline"
+                  name="deadline"
+                  required
+                  className="rounded-lg border border-slate-300 px-3 py-2 text-base focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label htmlFor="description" className="text-sm font-semibold">
+                  Deskripsi
+                </label>
+                <textarea
+                  id="description"
+                  name="description"
+                  rows={3}
+                  placeholder="Deskripsi singkat lomba..."
+                  className="rounded-lg border border-slate-300 px-3 py-2 text-base focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label htmlFor="image" className="text-sm font-semibold">
+                  URL Poster (opsional)
+                </label>
+                <input
+                  type="url"
+                  id="image"
+                  name="image"
+                  placeholder="https://..."
+                  className="rounded-lg border border-slate-300 px-3 py-2 text-base focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                />
+              </div>
+
+              {formError && (
+                <p role="alert" className="text-sm text-red-600">
+                  {formError}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                className="rounded-lg bg-blue-600 px-4 py-2 text-base font-medium text-white transition hover:bg-blue-700"
+              >
+                Tambah Lomba
+              </button>
+            </form>
+          </section>
+
+          {/* Kontrol filter & pencarian */}
+          <section className="mb-6 flex flex-col gap-3">
+            <label htmlFor="search" className="text-sm font-semibold">
+              Cari lomba:
+            </label>
+            <input
+              type="search"
+              id="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Nama lomba..."
+              aria-label="Cari nama lomba"
+              className="w-full max-w-sm rounded-lg border border-slate-300 px-3 py-2 text-base focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+
+            <div
+              className="flex flex-wrap gap-2"
+              role="group"
+              aria-label="Filter kategori"
+            >
+              {CATEGORIES.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setCategory(cat)}
+                  className={`rounded-full border px-3.5 py-1.5 text-sm transition ${
+                    category === cat
+                      ? "border-blue-600 bg-blue-600 text-white"
+                      : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+                  }`}
+                >
+                  {cat === "all" ? "Semua" : cat}
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {/* Daftar lomba */}
+          <h2 className="mb-4 text-xl font-semibold">Lomba Terbaru</h2>
+
+          {filteredEvents.length === 0 ? (
+            <p className="py-5 italic text-slate-500">
+              Tidak ada lomba yang cocok dengan pencarian.
+            </p>
+          ) : (
+            <div className="flex flex-wrap gap-4">
+              {filteredEvents.map((event) => (
+                <article
+                  key={event.id}
+                  className="flex-1 basis-[280px] rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+                >
+                  <h3 className="mb-2 text-lg font-semibold">{event.title}</h3>
+                  <p className="mb-3 text-sm text-slate-500">
+                    Kategori: <strong>{event.category}</strong> &middot;
+                    Deadline:{" "}
+                    <time dateTime={event.deadline}>
+                      {formatDate(event.deadline)}
+                    </time>
+                  </p>
+
+                  {event.image && (
+                    <img
+                      src={event.image}
+                      alt={`Poster ${event.title}`}
+                      className="mb-3 block h-auto w-full rounded-lg"
+                    />
+                  )}
+
+                  <p className="mb-4">{event.description}</p>
+
+                  <a
+                    href="#"
+                    className="inline-block rounded-md bg-blue-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-blue-700"
+                  >
+                    Lihat Detail
+                  </a>
+                </article>
+              ))}
+            </div>
+          )}
+        </main>
+
+        <footer className="mt-10 border-t border-slate-200 pt-4 text-sm text-slate-500">
+          <p>&copy; 2026 Muhamad Rafli</p>
+        </footer>
+      </div>
     </div>
   );
 }
