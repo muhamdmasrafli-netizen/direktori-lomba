@@ -296,7 +296,12 @@ export default function HomePage() {
         </main>
 
         <footer className="mt-10 border-t border-slate-200 pt-4 text-sm text-slate-500">
-          <p>&copy; 2026 Muhamad Rafli</p>
+          <p>
+            &copy; 2026 Muhamad Rafli &middot;{" "}
+            <a href="/admin" className="hover:underline">
+              Admin
+            </a>
+          </p>
         </footer>
       </div>
     </div>
