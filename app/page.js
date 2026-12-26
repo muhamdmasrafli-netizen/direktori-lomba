@@ -1,31 +1,7 @@
 "use client";
 
-import { useState } from "react";
-
-const INITIAL_EVENTS = [
-  {
-    id: 1,
-    title: "Lomba Young Essay ESCAPE UI 2026",
-    category: "SMA",
-    deadline: "2026-12-27",
-    description: "Deskripsi singkat lomba.",
-    image: "https://i.ibb.co.com/8DhVQTn1/Instagram-post-Batch-2.png",
-  },
-  {
-    id: 2,
-    title: "GM MUN 23rd Edition",
-    category: "SMP",
-    deadline: "2027-01-31",
-    description: "Deskripsi singkat lomba.",
-  },
-  {
-    id: 3,
-    title: "Lomba Poster Ilmiah dan IEC ESCAPE UI 2026",
-    category: "Mahasiswa",
-    deadline: "2026-12-27",
-    description: "Deskripsi singkat lomba.",
-  },
-];
+import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
 
 const CATEGORIES = ["all", "SD", "SMP", "SMA", "Mahasiswa"];
 
@@ -38,12 +14,31 @@ function formatDate(isoDate) {
 }
 
 export default function HomePage() {
-  const [events, setEvents] = useState(INITIAL_EVENTS);
+  const [events, setEvents] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [category, setCategory] = useState("all");
   const [search, setSearch] = useState("");
   const [formError, setFormError] = useState("");
 
-  // Derived state: dihitung ulang setiap render, BUKAN useState terpisah
+  useEffect(() => {
+    async function fetchEvents() {
+      const { data, error } = await supabase
+        .from("events")
+        .select("*")
+        .order("deadline", { ascending: true });
+
+      if (error) {
+        console.error("Gagal mengambil data:", error.message);
+        setEvents([]);
+      } else {
+        setEvents(data ?? []);
+      }
+      setLoading(false);
+    }
+
+    fetchEvents();
+  }, []);
+
   const filteredEvents = events.filter((event) => {
     const matchCategory = category === "all" || event.category === category;
     const matchSearch = event.title
@@ -52,7 +47,7 @@ export default function HomePage() {
     return matchCategory && matchSearch;
   });
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     const form = e.currentTarget;
     const formData = new FormData(form);
@@ -77,15 +72,25 @@ export default function HomePage() {
     }
 
     const newEvent = {
-      id: events.length > 0 ? Math.max(...events.map((ev) => ev.id)) + 1 : 1,
       title,
       category: eventCategory,
       deadline,
       description: description || "Deskripsi belum tersedia.",
-      image: image || undefined,
+      image: image || null,
     };
 
-    setEvents((prev) => [...prev, newEvent]);
+    const { data, error } = await supabase
+      .from("events")
+      .insert([newEvent])
+      .select()
+      .single();
+
+    if (error) {
+      setFormError(`Gagal menyimpan: ${error.message}`);
+      return;
+    }
+
+    setEvents((prev) => [...prev, data]);
     setFormError("");
     form.reset();
   }
@@ -103,7 +108,6 @@ export default function HomePage() {
         </header>
 
         <main>
-          {/* Form tambah lomba */}
           <section className="mb-8 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
             <h2 className="mb-4 text-xl font-semibold">Tambah Lomba Baru</h2>
             <form onSubmit={handleSubmit} noValidate className="space-y-4">
@@ -195,7 +199,6 @@ export default function HomePage() {
             </form>
           </section>
 
-          {/* Kontrol filter & pencarian */}
           <section className="mb-6 flex flex-col gap-3">
             <label htmlFor="search" className="text-sm font-semibold">
               Cari lomba:
@@ -232,10 +235,11 @@ export default function HomePage() {
             </div>
           </section>
 
-          {/* Daftar lomba */}
           <h2 className="mb-4 text-xl font-semibold">Lomba Terbaru</h2>
 
-          {filteredEvents.length === 0 ? (
+          {loading ? (
+            <p className="py-5 text-slate-500">Memuat lomba...</p>
+          ) : filteredEvents.length === 0 ? (
             <p className="py-5 italic text-slate-500">
               Tidak ada lomba yang cocok dengan pencarian.
             </p>
